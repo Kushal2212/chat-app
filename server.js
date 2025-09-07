@@ -92,35 +92,18 @@ io.on("connection", (socket) => {
   });
 
   // ----- Chat message -----
-  socket.on("chat message", (data) => {
-    const li = document.createElement("li");
-
-    if (data.username === "System") {
-      li.textContent = `[${formatTime(data.timestamp)}] ${data.message}`;
-      li.classList.add("system");
-    } else {
-      const avatar = document.createElement("div");
-      avatar.classList.add("message-avatar");
-      avatar.style.backgroundColor = getColorForName(data.username);
-      avatar.textContent = data.username.charAt(0).toUpperCase();
-
-      const messageContent = document.createElement("div");
-      messageContent.classList.add("message-content");
-
-      const usernameSpan = document.createElement("span");
-      usernameSpan.textContent = `${data.username}: `;
-      usernameSpan.classList.add("username");
-      usernameSpan.style.color = getColorForName(data.username);
-
-      messageContent.appendChild(usernameSpan);
-      messageContent.appendChild(document.createTextNode(data.message));
-
-      li.appendChild(avatar);
-      li.appendChild(messageContent);
-    }
-
-    messages.appendChild(li);
-    messages.scrollTop = messages.scrollHeight;
+  socket.on("chat message", async (data) => {
+    const msg = new Message({
+      username: data.username,
+      message: data.message,
+      room: socket.room,
+    });
+    await msg.save();
+    io.to(socket.room).emit("chat message", {
+      username: data.username,
+      message: data.message,
+      timestamp: msg.timestamp,
+    });
   });
 
   // ----- Typing indicator -----

@@ -5,17 +5,63 @@
   <title>Chat App</title>
   <link rel="stylesheet" href="style.css">
   <style>
-    body { font-family: Arial, sans-serif; }
-    .chat-container { max-width: 600px; margin: 50px auto; border: 1px solid #ccc; padding: 20px; border-radius: 8px; }
-    h2 { margin-bottom: 10px; }
-    #messages { list-style: none; padding: 0; max-height: 300px; overflow-y: auto; margin-bottom: 5px; }
-    li.system { color: gray; font-style: italic; }
-    span.username { font-weight: bold; }
-    #messageInput { width: 70%; padding: 8px; }
-    button { padding: 8px 12px; }
-    #typingIndicator { color: gray; font-style: italic; min-height: 18px; margin-bottom: 5px; }
-    #onlineUsersContainer { margin-top: 15px; }
-    #onlineUsers li { cursor: pointer; color: blue; }
+    body {
+      font-family: Arial, sans-serif;
+    }
+
+    .chat-container {
+      max-width: 600px;
+      margin: 50px auto;
+      border: 1px solid #ccc;
+      padding: 20px;
+      border-radius: 8px;
+    }
+
+    h2 {
+      margin-bottom: 10px;
+    }
+
+    #messages {
+      list-style: none;
+      padding: 0;
+      max-height: 300px;
+      overflow-y: auto;
+      margin-bottom: 5px;
+    }
+
+    li.system {
+      color: gray;
+      font-style: italic;
+    }
+
+    span.username {
+      font-weight: bold;
+    }
+
+    #messageInput {
+      width: 70%;
+      padding: 8px;
+    }
+
+    button {
+      padding: 8px 12px;
+    }
+
+    #typingIndicator {
+      color: gray;
+      font-style: italic;
+      min-height: 18px;
+      margin-bottom: 5px;
+    }
+
+    #onlineUsersContainer {
+      margin-top: 15px;
+    }
+
+    #onlineUsers li {
+      cursor: pointer;
+      color: blue;
+    }
   </style>
 </head>
 
@@ -24,142 +70,175 @@
     <h2 id="chatRoomTitle">Simple Chat App</h2>
 
     <!-- Username and Room prompt -->
-<div id="usernamePrompt">
-  <input id="usernameInput" placeholder="Enter your name" />
-  <input id="roomInput" placeholder="Enter room name" />
-  <button onclick="setUsername()">Join Chat</button>
-</div>
+    <div id="usernamePrompt">
+      <input id="usernameInput" placeholder="Enter your name" />
+      <input id="roomInput" placeholder="Enter room name" />
+      <button onclick="setUsername()">Join Chat</button>
+    </div>
 
-<!-- Chat area -->
-<div id="chatArea" style="display:none;">
-  <ul id="messages"></ul>
-  <div id="typingIndicator"></div>
-  <input id="messageInput" autocomplete="off" placeholder="Type a message..." />
-  <button onclick="sendMessage()">Send</button>
+    <!-- Chat area -->
+    <div id="chatArea" style="display:none;">
+      <ul id="messages"></ul>
+      <div id="typingIndicator"></div>
+      <input id="messageInput" autocomplete="off" placeholder="Type a message..." />
+      <button onclick="sendMessage()">Send</button>
 
-  <!-- Online Users -->
-  <div id="onlineUsersContainer">
-    <h4>Online Users</h4>
-    <ul id="onlineUsers"></ul>
-  </div>
-</div>
+      <!-- Online Users -->
+      <div id="onlineUsersContainer">
+        <h4>Online Users</h4>
+        <ul id="onlineUsers"></ul>
+      </div>
+    </div>
 
 
-  <script src="/socket.io/socket.io.js"></script>
-  <script>
-    const socket = io();
-    let username = "";
-    let room = "";
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const socket = io();
+      let username = "";
+      let room = "";
 
-    const usernamePrompt = document.getElementById("usernamePrompt");
-    const chatArea = document.getElementById("chatArea");
-    const input = document.getElementById("messageInput");
-    const messages = document.getElementById("messages");
-    const typingIndicator = document.getElementById("typingIndicator");
-    const chatRoomTitle = document.getElementById("chatRoomTitle");
-    const onlineUsersList = document.getElementById("onlineUsers");
+      const usernamePrompt = document.getElementById("usernamePrompt");
+      const chatArea = document.getElementById("chatArea");
+      const input = document.getElementById("messageInput");
+      const messages = document.getElementById("messages");
+      const typingIndicator = document.getElementById("typingIndicator");
+      const chatRoomTitle = document.getElementById("chatRoomTitle");
+      const onlineUsersList = document.getElementById("onlineUsers");
 
-    let typing = false;
-    let typingTimeout;
+      let typing = false;
+      let typingTimeout;
 
-    function setUsername() {
-      const nameInput = document.getElementById("usernameInput");
-      const roomInput = document.getElementById("roomInput");
-      if (nameInput.value.trim() !== "" && roomInput.value.trim() !== "") {
-        username = nameInput.value.trim();
-        room = roomInput.value.trim();
-        usernamePrompt.style.display = "none";
-        chatArea.style.display = "block";
-        chatRoomTitle.textContent = `Room: ${room}`;
-        socket.emit("join room", { username, room });
+      function setUsername() {
+        const nameInput = document.getElementById("usernameInput");
+        const roomInput = document.getElementById("roomInput");
+        if (nameInput.value.trim() !== "" && roomInput.value.trim() !== "") {
+          username = nameInput.value.trim();
+          room = roomInput.value.trim();
+          usernamePrompt.style.display = "none";
+          chatArea.style.display = "block";
+          chatRoomTitle.textContent = `Room: ${room}`;
+          socket.emit("join room", { username, room });
+        }
       }
-    }
 
-    function sendMessage() {
-      const msg = input.value.trim();
-      if (msg) {
-        socket.emit("chat message", { username, message: msg });
-        input.value = "";
-        stopTyping();
+      function sendMessage() {
+        const msg = input.value.trim();
+        if (msg) {
+          socket.emit("chat message", { username, message: msg });
+          input.value = "";
+          stopTyping();
+        }
       }
-    }
 
-    function stopTyping() {
-      typing = false;
-      socket.emit("stop typing", username);
-    }
-
-    // Typing events
-    input.addEventListener("input", () => {
-      if (!typing) {
-        typing = true;
-        socket.emit("typing", username);
+      function stopTyping() {
+        typing = false;
+        socket.emit("stop typing", username);
       }
-      clearTimeout(typingTimeout);
-      typingTimeout = setTimeout(() => stopTyping(), 1000);
-    });
 
-    // Messages listener
-    socket.on("chat message", (data) => {
-      const li = document.createElement("li");
-      if (data.username === "System") {
-        li.textContent = `[${formatTime(data.timestamp)}] ${data.message}`;
-        li.classList.add("system");
-      } else {
-        const usernameSpan = document.createElement("span");
-        usernameSpan.textContent = `${data.username}: `;
-        usernameSpan.classList.add("username");
-        usernameSpan.style.color = getColorForName(data.username);
-        li.appendChild(document.createTextNode(`[${formatTime(data.timestamp)}] `));
-        li.appendChild(usernameSpan);
-        li.appendChild(document.createTextNode(data.message));
-      }
-      messages.appendChild(li);
-      messages.scrollTop = messages.scrollHeight;
-    });
-
-    // Typing indicator
-    socket.on("typing", (user) => typingIndicator.textContent = `${user} is typing...`);
-    socket.on("stop typing", (user) => typingIndicator.textContent = "");
-
-    // Online users
-    socket.on("online users", (users) => {
-      onlineUsersList.innerHTML = "";
-      users.forEach(u => {
-        const li = document.createElement("li");
-        li.textContent = u;
-        li.onclick = () => {
-          const privateMsg = prompt(`Send private message to ${u}:`);
-          if (privateMsg) socket.emit("private message", { toUsername: u, message: privateMsg });
-        };
-        onlineUsersList.appendChild(li);
+      // Typing events
+      input.addEventListener("input", () => {
+        if (!typing) {
+          typing = true;
+          socket.emit("typing", username);
+        }
+        clearTimeout(typingTimeout);
+        typingTimeout = setTimeout(() => stopTyping(), 1000);
       });
-    });
 
-    // Private messages
-    socket.on("private message", (data) => {
-      const li = document.createElement("li");
-      li.textContent = `[${formatTime(data.timestamp)}] Private from ${data.from}: ${data.message}`;
-      li.style.fontStyle = "italic";
-      li.style.color = "purple";
-      messages.appendChild(li);
-      messages.scrollTop = messages.scrollHeight;
-    });
+      // Messages listener
+      socket.on("chat message", (data) => {
+        const li = document.createElement("li");
+        if (data.username === "System") {
+          li.textContent = `[${formatTime(data.timestamp)}] ${data.message}`;
+          li.classList.add("system");
+        } else {
+          const usernameSpan = document.createElement("span");
+          usernameSpan.textContent = `${data.username}: `;
+          usernameSpan.classList.add("username");
+          usernameSpan.style.color = getColorForName(data.username);
+          li.appendChild(document.createTextNode(`[${formatTime(data.timestamp)}] `));
+          li.appendChild(usernameSpan);
+          li.appendChild(document.createTextNode(data.message));
+        }
+        messages.appendChild(li);
+        messages.scrollTop = messages.scrollHeight;
+      });
 
-    // Helper functions
-    function getColorForName(name) {
-      let hash = 0;
-      for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
-      return `hsl(${hash % 360}, 70%, 50%)`;
-    }
+      // Typing indicator
+      socket.on("typing", (user) => typingIndicator.textContent = `${user} is typing...`);
+      socket.on("stop typing", (user) => typingIndicator.textContent = "");
 
-    function formatTime(dateStr) {
-      const date = new Date(dateStr);
-      const h = date.getHours().toString().padStart(2, '0');
-      const m = date.getMinutes().toString().padStart(2, '0');
-      return `${h}:${m}`;
-    }
+      // Online users
+      socket.on("online users", (users) => {
+        onlineUsersList.innerHTML = "";
+        users.forEach(u => {
+          const li = document.createElement("li");
+          li.textContent = u;
+          li.onclick = () => {
+            const privateMsg = prompt(`Send private message to ${u}:`);
+            if (privateMsg) socket.emit("private message", { toUsername: u, message: privateMsg });
+          };
+          onlineUsersList.appendChild(li);
+        });
+      });
 
-  </script>
+      // Private messages
+      socket.on("private message", (data) => {
+        const li = document.createElement("li");
+        li.textContent = `[${formatTime(data.timestamp)}] Private from ${data.from}: ${data.message}`;
+        li.style.fontStyle = "italic";
+        li.style.color = "purple";
+        messages.appendChild(li);
+        messages.scrollTop = messages.scrollHeight;
+      });
+
+      // Helper functions
+      function getColorForName(name) {
+        let hash = 0;
+        for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+        return `hsl(${hash % 360}, 70%, 50%)`;
+      }
+
+      function formatTime(dateStr) {
+        const date = new Date(dateStr);
+        const h = date.getHours().toString().padStart(2, '0');
+        const m = date.getMinutes().toString().padStart(2, '0');
+        return `${h}:${m}`;
+      }
+
+      socket.on("chat message", (data) => {
+        const li = document.createElement("li");
+
+        if (data.username === "System") {
+          li.textContent = `[${formatTime(data.timestamp)}] ${data.message}`;
+          li.classList.add("system");
+        } else {
+          const avatar = document.createElement("div");
+          avatar.classList.add("message-avatar");
+          avatar.style.backgroundColor = getColorForName(data.username);
+          avatar.textContent = data.username.charAt(0).toUpperCase();
+
+          const messageContent = document.createElement("div");
+          messageContent.classList.add("message-content");
+
+          const usernameSpan = document.createElement("span");
+          usernameSpan.textContent = `${data.username}: `;
+          usernameSpan.classList.add("username");
+          usernameSpan.style.color = getColorForName(data.username);
+
+          messageContent.appendChild(usernameSpan);
+          messageContent.appendChild(document.createTextNode(data.message));
+
+          li.appendChild(avatar);
+          li.appendChild(messageContent);
+        }
+
+        messages.appendChild(li);
+        messages.scrollTop = messages.scrollHeight;
+      });
+
+
+    </script>
 </body>
+
 </html>
